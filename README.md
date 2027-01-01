@@ -1,6 +1,6 @@
 # 巴菲特建仓时机模拟（A1 版）
 
-部署于甲骨文 A1（buffett.fastenfrank.shop），多维指标模拟巴菲特大势建仓评分。
+部署于自有服务器，多维指标模拟巴菲特大势建仓评分。
 
 - `compute.py` — 评分计算（数据抓取与指标合成）
 - `server.py` — Web 服务（127.0.0.1:8080，Caddy 反代 HTTPS；/api/refresh 单飞锁+限流）
