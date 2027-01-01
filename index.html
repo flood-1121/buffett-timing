@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>巴菲特建仓时机模拟</title>
+<style>
+:root{
+  --bg:#f7f3ea; --card:#fffdf7; --ink:#26221a; --muted:#7a7263;
+  --line:#e4dcc9; --accent:#8a5a1e; --red:#b03a2e; --orange:#d4820a;
+  --yellow:#c9a227; --green:#4e7a3a; --deep:#1e5c3f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  line-height:1.65}
+.wrap{max-width:960px;margin:0 auto;padding:28px 18px 60px}
+h1{font-family:Georgia,"Songti SC","SimSun",serif;font-size:30px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:20px 22px;margin:18px 0;box-shadow:0 1px 3px rgba(60,50,20,.06)}
+h2{font-family:Georgia,"Songti SC","SimSun",serif;font-size:20px;margin:0 0 14px;
+  border-bottom:2px solid var(--line);padding-bottom:8px}
+.hero{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.score{font-family:Georgia,serif;font-size:92px;line-height:1;font-weight:700}
+.score small{font-size:22px;color:var(--muted);font-weight:400}
+.stage{font-size:22px;font-weight:700;margin:2px 0 6px}
+.verdict{color:#4c4638;max-width:560px}
+.gauge{margin-top:18px}
+.gauge-track{position:relative;height:18px;border-radius:9px;overflow:visible;
+  background:linear-gradient(to right,var(--red) 0 20%,var(--orange) 20% 40%,
+  var(--yellow) 40% 60%,var(--green) 60% 80%,var(--deep) 80% 100%)}
+.gauge-marker{position:absolute;top:-5px;width:4px;height:28px;background:#26221a;
+  border-radius:2px;transform:translateX(-2px)}
+.gauge-marker::after{content:"";position:absolute;top:-9px;left:50%;
+  transform:translateX(-50%);border:6px solid transparent;border-top-color:#26221a}
+.gauge-labels{display:flex;justify-content:space-between;font-size:11px;
+  color:var(--muted);margin-top:6px;text-align:center}
+.gauge-labels span{flex:1}
+button{background:var(--accent);color:#fff;border:0;border-radius:9px;
+  padding:10px 20px;font-size:15px;cursor:pointer}
+button:disabled{background:#b8ab90;cursor:wait}
+.refresh-row{display:flex;gap:14px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.refresh-status{font-size:13px;color:var(--muted)}
+.banner{background:#fdf3e0;border:1px solid #e8cf9a;border-radius:10px;
+  padding:10px 14px;font-size:13px;color:#6b5518;margin:14px 0}
+.dim{margin:16px 0}
+.dim-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.dim-name{font-weight:700}
+.dim-weight{color:var(--muted);font-size:12px;font-weight:400}
+.dim-score{font-family:Georgia,serif;font-size:22px;font-weight:700}
+.bar{height:12px;background:#eee5d2;border-radius:6px;margin:6px 0;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px}
+.dim-note{font-size:14px;color:#4c4638}
+.dim-source{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.ind{background:#fbf7ec;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.ind-label{font-size:12px;color:var(--muted)}
+.ind-value{font-family:Georgia,serif;font-size:24px;font-weight:700}
+.ind-extra{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.k{color:var(--muted);width:34%}
+.ep{border-left:3px solid var(--line);padding:2px 0 14px 16px;position:relative}
+.ep::before{content:"";position:absolute;left:-7px;top:8px;width:11px;height:11px;
+  border-radius:50%;background:var(--accent)}
+.ep-head{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.ep-period{font-family:Georgia,serif;font-weight:700;color:var(--accent)}
+.ep-title{font-weight:700}
+.tag{font-size:12px;background:#f0e6cf;border-radius:20px;padding:1px 10px;color:#6b5518}
+.ep-meta{font-size:13px;color:var(--muted)}
+.ep-detail{font-size:14px;color:#4c4638;margin:4px 0}
+blockquote{margin:8px 0;padding:8px 14px;border-left:3px solid var(--accent);
+  background:#fbf7ec;font-family:Georgia,serif;font-style:italic;font-size:14px}
+blockquote footer{font-style:normal;font-family:inherit;font-size:12px;color:var(--muted)}
+a{color:var(--accent)}
+ul.method{margin:0;padding-left:20px;font-size:14px;color:#4c4638}
+ul.method li{margin:8px 0}
+.note{font-size:13px;color:var(--muted)}
+.foot{font-size:12px;color:var(--muted);text-align:center;margin-top:30px}
+.err{color:var(--red);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>巴菲特建仓时机模拟</h1>
+  <div class="sub" id="meta">加载中…</div>
+  <div id="app"></div>
+  <div class="foot">启发式模拟，不是巴菲特本人的判断，更不是投资建议。</div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d,suf)=>v==null?"—":Number(v).toFixed(d==null?1:d)+(suf||"");
+function scoreColor(s){return s<20?"var(--red)":s<40?"var(--orange)":s<60?"var(--yellow)":s<80?"var(--green)":"var(--deep)";}
+const STALE_LABELS={thetrading_tools:"巴菲特指标/CAPE",clay:"Clay 市值/GDP",hy_oas:"高收益债 OAS",
+  tips10y:"10 年 TIPS 实际收益率",dgs10:"10 年美债收益率",tbill3m:"3 个月国债收益率",yahoo:"SPY/VIX"};
+
+function historyChart(hist){
+  if(!hist||!hist.length)return '<p class="note">暂无历史记录。</p>';
+  const W=880,H=220,P={l:44,r:16,t:18,b:34};
+  const scores=hist.map(h=>h.score);
+  let lo=Math.min.apply(null,scores),hi=Math.max.apply(null,scores);
+  lo=Math.max(0,Math.floor(lo-4));hi=Math.min(100,Math.ceil(hi+4));
+  if(hi-lo<10){hi=Math.min(100,lo+10);}
+  const x=i=>hist.length===1?(P.l+W-P.r)/2:P.l+i*(W-P.l-P.r)/(hist.length-1);
+  const y=v=>P.t+(hi-v)*(H-P.t-P.b)/(hi-lo);
+  let g="";
+  [0,20,40,60,80,100].forEach(v=>{if(v>=lo&&v<=hi){
+    g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e4dcc9"/>'+
+       '<text x="'+(P.l-6)+'" y="'+(y(v)+4)+'" font-size="11" fill="#7a7263" text-anchor="end">'+v+'</text>';}});
+  const pts=hist.map((h,i)=>x(i)+","+y(h.score)).join(" ");
+  let dots="",labels="";
+  hist.forEach((h,i)=>{
+    dots+='<circle cx="'+x(i)+'" cy="'+y(h.score)+'" r="4" fill="#8a5a1e"><title>'+
+      esc(h.date)+" · "+h.score+" · "+esc(h.stage)+'</title></circle>';
+    labels+='<text x="'+x(i)+'" y="'+(y(h.score)-10)+'" font-size="12" font-weight="bold" '+
+      'fill="#26221a" text-anchor="middle">'+h.score+'</text>'+
+      '<text x="'+x(i)+'" y="'+(H-10)+'" font-size="11" fill="#7a7263" text-anchor="middle">'+
+      esc(h.date.slice(5))+'</text>';});
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="评分历史折线图">'+
+    g+'<polyline points="'+pts+'" fill="none" stroke="#8a5a1e" stroke-width="2.5"/>'+dots+labels+'</svg>'+
+    '<p class="note">共 '+hist.length+' 个记录点（每天自动刷新追加，同日覆盖）。悬停圆点看日期与阶段。</p>';
+}
+
+function render(data){
+  const d=data.dashboard,hist=data.history||[],ind=d.indicators||{},b=d.berkshire||{};
+  $("meta").textContent="数据截至 "+(d.data_as_of||"—")+
+    " · 六维加权评分，越高越像「巴菲特会大举建仓」的环境";
+  let h="";
+  // 顶部评分
+  h+='<section class="card"><div class="hero"><div><div class="score" style="color:'+
+     scoreColor(d.composite_score)+'">'+fmt(d.composite_score,1)+'<small> / 100</small></div></div>'+
+     '<div><div class="stage">'+esc(d.stage)+'</div><div class="verdict">'+esc(d.verdict)+'</div></div></div>';
+  h+='<div class="gauge"><div class="gauge-track"><div class="gauge-marker" style="left:'+
+     Math.max(0,Math.min(100,d.composite_score))+'%"></div></div><div class="gauge-labels">'+
+     '<span>0–20<br>囤积现金</span><span>20–40<br>观望等待</span><span>40–60<br>精选建仓</span>'+
+     '<span>60–80<br>积极建仓</span><span>80–100<br>大举建仓</span></div></div>';
+  if((d.stale_fields&&d.stale_fields.length)||(d.warnings&&d.warnings.length)){
+    const stale=(d.stale_fields||[]).map(k=>STALE_LABELS[k]||k).join("、");
+    h+='<div class="banner">⚠ 部分数据本次抓取失败，沿用上次值'+(stale?"："+esc(stale):"")+
+       '。点「立刻更新数据」可重试。</div>';
+  }
+  h+='<div class="refresh-row"><button id="refreshBtn">立刻更新数据</button>'+
+     '<span class="refresh-status" id="refreshStatus">每天 10:00（北京时间）自动刷新；手动刷新最小间隔 10 分钟。</span></div></section>';
+  // 六维
+  h+='<section class="card"><h2>六维评分</h2>';
+  (d.dimensions||[]).forEach(dim=>{
+    h+='<div class="dim"><div class="dim-head"><span class="dim-name">'+esc(dim.key)+" · "+esc(dim.name)+
+       ' <span class="dim-weight">权重 '+dim.weight+'%</span></span>'+
+       '<span class="dim-score" style="color:'+scoreColor(dim.score)+'">'+fmt(dim.score,1)+'</span></div>'+
+       '<div class="bar"><div class="bar-fill" style="width:'+Math.max(0,Math.min(100,dim.score))+
+       '%;background:'+scoreColor(dim.score)+'"></div></div>'+
+       '<div class="dim-note">'+esc(dim.note)+'</div>'+
+       '<div class="dim-source">来源：'+esc(dim.source)+'</div></div>';
+  });
+  h+='</section>';
+  // 指标网格
+  const inds=[
+    ["巴菲特指标（美联储口径）",fmt(ind.buffett_indicator_fed_pct,0,"%"),"季末 "+fmt(ind.buffett_indicator_fed_quarter_end_pct,0,"%")+" · 第 "+fmt(ind.buffett_indicator_percentile,1)+" 百分位"],
+    ["巴菲特指标（Clay 全市场）",fmt(ind.buffett_indicator_clay_pct,1,"%"),esc(ind.buffett_indicator_clay_date||"")],
+    ["CAPE 席勒市盈率",fmt(ind.cape,1),"1881 年以来第 "+fmt(ind.cape_percentile,1)+" 百分位"],
+    ["超额 CAPE 收益率",fmt(ind.excess_cape_yield_pct,2,"%"),"1/CAPE − 10 年 TIPS 实际收益率"],
+    ["10 年 TIPS 实际收益率",fmt(ind.tips_10y_pct,2,"%"),"FRED DFII10"],
+    ["10 年美债收益率",fmt(ind.treasury_10y_pct,2,"%"),"FRED DGS10"],
+    ["3 个月国债收益率",fmt(ind.tbill_3m_pct,2,"%"),"FRED DTB3（现金停放收益）"],
+    ["高收益债 OAS",fmt(ind.hy_oas_pct,2,"%"),"FRED BAMLH0A0HYM2"],
+    ["SPY 收盘",fmt(ind.spy_close,2),"距历史高点 "+fmt(ind.spy_drawdown_pct,1,"%")],
+    ["VIX",fmt(ind.vix,2),"恐慌指数"]];
+  h+='<section class="card"><h2>关键指标</h2><div class="grid">'+
+     inds.map(i=>'<div class="ind"><div class="ind-label">'+i[0]+'</div><div class="ind-value">'+i[1]+
+       '</div><div class="ind-extra">'+i[2]+'</div></div>').join("")+'</div></section>';
+  // 伯克希尔
+  h+='<section class="card"><h2>伯克希尔实际行为（D5）</h2>'+
+     '<p style="margin-top:0"><strong>'+esc(b.behavior_label)+'</strong>（行为分 '+fmt(b.behavior_score,0)+'，截至 '+esc(b.as_of)+'）</p><table>'+
+     '<tr><td class="k">现金及短期国债</td><td>$'+fmt(b.cash_and_treasuries_bn,1)+'B — '+esc(b.cash_note)+'</td></tr>'+
+     '<tr><td class="k">股票组合市值</td><td>$'+fmt(b.equity_portfolio_bn,0)+'B</td></tr>'+
+     '<tr><td class="k">买卖方向</td><td>'+esc(b.net_seller_quarters)+'；'+esc(b.net_buy_note)+
+       '（2026 年累计净买入 $'+fmt(b.net_buy_ytd_2026_bn,1)+'B，Q3 净流量 $'+fmt(b.net_equity_flow_q3_bn,2)+'B）</td></tr>'+
+     '<tr><td class="k">回购</td><td>Q3 回购 $'+fmt(b.buyback_q3_bn,1)+'B — '+esc(b.buyback_note)+'</td></tr>'+
+     '<tr><td class="k">管理层</td><td>'+esc(b.ceo)+'</td></tr>'+
+     '<tr><td class="k">来源</td><td>'+esc(b.source)+'（季度人工更新）</td></tr></table></section>';
+  // 历史
+  h+='<section class="card"><h2>评分历史</h2>'+historyChart(hist)+'</section>';
+  // 历史节点
+  h+='<section class="card"><h2>历史建仓 / 按兵不动节点</h2>';
+  (d.episodes||[]).forEach(e=>{
+    h+='<div class="ep"><div class="ep-head"><span class="ep-period">'+esc(e.period)+'</span>'+
+       '<span class="ep-title">'+esc(e.title)+'</span><span class="tag">'+esc(e.action)+'</span></div>'+
+       '<div class="ep-meta">巴菲特指标 '+esc(e.buffett_indicator)+' · CAPE '+esc(e.cape)+
+       ' · 模拟评分带 '+esc(e.score_band)+'</div>'+
+       '<div class="ep-detail">'+esc(e.detail)+'</div>';
+    if(e.quote)h+='<blockquote>“'+esc(e.quote)+'”<footer>— '+esc(e.quote_source)+'</footer></blockquote>';
+    else if(e.quote_source)h+='<div class="ep-meta">出处：'+esc(e.quote_source)+'</div>';
+    if(e.link)h+='<div class="ep-meta"><a href="'+esc(e.link)+'" target="_blank" rel="noopener">原文存档 ↗</a></div>';
+    h+='</div>';
+  });
+  if(d.episode_note)h+='<p class="note">'+esc(d.episode_note)+'</p>';
+  h+='</section>';
+  // 方法论与来源
+  h+='<section class="card"><h2>方法论</h2><ul class="method">'+
+     (d.methodology||[]).map(m=>'<li>'+esc(m)+'</li>').join("")+'</ul>';
+  if(d.sources&&d.sources.length){
+    h+='<h2 style="margin-top:22px">来源存档</h2><ul class="method">'+
+       d.sources.map(s=>'<li><a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.name)+' ↗</a></li>').join("")+'</ul>';
+  }
+  h+='</section>';
+  $("app").innerHTML=h;
+  $("refreshBtn").addEventListener("click",refresh);
+}
+
+async function load(){
+  try{
+    const r=await fetch("/api/data");
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    render(await r.json());
+  }catch(e){
+    $("app").innerHTML='<section class="card"><p class="err">数据加载失败：'+esc(e.message)+'</p></section>';
+  }
+}
+async function refresh(){
+  const btn=$("refreshBtn"),st=$("refreshStatus");
+  btn.disabled=true;st.textContent="正在抓取最新数据并重算，约需 1–3 分钟…";
+  try{
+    const r=await fetch("/api/refresh",{method:"POST"});
+    const j=await r.json();
+    if(r.status===429){st.textContent="刷新太频繁，请 "+Math.ceil(j.retry_after_seconds/60)+" 分钟后再试。";btn.disabled=false;return;}
+    if(r.status===409){st.textContent="已有一次刷新在进行中，稍后再看。";btn.disabled=false;return;}
+    if(!j.ok)throw new Error(j.error||("HTTP "+r.status));
+    st.textContent="更新完成：综合分 "+j.composite_score+"（"+j.generated_at+"）";
+    await load();
+  }catch(e){
+    st.textContent="刷新失败："+e.message+"（页面仍显示上次数据）";
+    btn.disabled=false;
+  }
+}
+load();
+</script>
+</body>
+</html>

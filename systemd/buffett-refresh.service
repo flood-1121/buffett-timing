@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly refresh of Buffett timing data (via local API)
+After=buffett.service
+
+[Service]
+Type=oneshot
+# 走本机 /api/refresh，与手动按钮共用单飞锁，避免并发写数据文件；
+# X-Refresh-Source: timer 头仅 127.0.0.1 可绕过 10 分钟限流。
+ExecStart=/usr/bin/curl -sf -m 700 -X POST -H "X-Refresh-Source: timer" http://127.0.0.1/api/refresh

@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh Buffett timing data every Saturday 03:22 UTC (= 11:22 CST)
+
+[Timer]
+# 选 systemd timer 而非 cron：Minimal 镜像不保证装 cron；
+# Persistent=true 停机错过会补跑；日志进 journal 便于排查。
+OnCalendar=Sat *-*-* 03:22:00 UTC
+Persistent=true
+Unit=buffett-refresh.service
+
+[Install]
+WantedBy=timers.target

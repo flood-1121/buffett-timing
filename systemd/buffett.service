@@ -1,0 +1,27 @@
+[Unit]
+Description=Buffett timing simulation web service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 专用低权限用户跑公开服务；绑 80 端口靠 AmbientCapabilities，
+# 不用 root（公开端口进程被攻破时不直接拿到整机权限）。
+User=buffett
+Group=buffett
+WorkingDirectory=/opt/buffett
+Environment=PORT=80
+ExecStart=/usr/bin/python3 /opt/buffett/server.py
+Restart=on-failure
+RestartSec=5
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+# compute.py 只写 data/（dashboard、历史、FRED 缓存）
+ReadWritePaths=/opt/buffett/data
+
+[Install]
+WantedBy=multi-user.target
